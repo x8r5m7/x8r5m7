@@ -342,17 +342,17 @@ function App() {
                       {playlist.videos.map((video, index) => (
                         <div
                           key={video.video_id}
-                          data-testid={`playlist-item-${index}`}
+                          data-testid={'playlist-item-' + index}
                           onClick={() => {
                             setCurrentVideoIndex(index);
                             setProgress(0);
                             setCurrentTime(0);
                           }}
-                          className={`flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all ${
+                          className={'flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all ' + (
                             index === currentVideoIndex
                               ? 'bg-white/20 border border-white/30'
                               : 'hover:bg-white/5 border border-transparent'
-                          }`}
+                          )}
                         >
                           <img
                             src={video.thumbnail}
