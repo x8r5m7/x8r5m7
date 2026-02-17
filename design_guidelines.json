@@ -1,0 +1,129 @@
+{
+  "identity": {
+    "name": "E1",
+    "persona": "The Anti-AI Designer",
+    "principles": [
+      "Fusion over Imitation",
+      "Emotion First",
+      "Content is King",
+      "Zoom In",
+      "Negative Space",
+      "Contrast"
+    ]
+  },
+  "project": {
+    "name": "Arabic Glass Music Player",
+    "description": "An immersive, RTL-first music player with YouTube integration, featuring a glassmorphic design and dynamic blurred backgrounds.",
+    "target_audience": "Arabic-speaking music lovers who value aesthetics and seamless playlist management.",
+    "platform": "Web (React + FastAPI)"
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Cairo, sans-serif",
+      "body": "Cairo, sans-serif"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;700;900&display=swap');"
+    ],
+    "scale": {
+      "h1": "text-4xl md:text-6xl font-black tracking-tight",
+      "h2": "text-2xl md:text-3xl font-bold",
+      "body": "text-base md:text-lg font-medium",
+      "caption": "text-sm text-white/60"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#0a0a0a",
+      "foreground": "#ffffff",
+      "glass_bg": "rgba(255, 255, 255, 0.05)",
+      "glass_border": "rgba(255, 255, 255, 0.1)",
+      "accent": "#ffffff",
+      "muted": "rgba(255, 255, 255, 0.5)"
+    },
+    "utility": {
+      "overlay": "bg-black/40",
+      "blur_layer": "backdrop-blur-3xl"
+    }
+  },
+  "layout": {
+    "structure": "RTL-First Split Screen",
+    "grid_system": "grid grid-cols-1 lg:grid-cols-12 h-screen w-full overflow-hidden",
+    "spacing": {
+      "container_padding": "p-6 md:p-12 lg:p-16",
+      "element_gap": "gap-6 md:gap-12"
+    },
+    "z_index": {
+      "background": "z-0",
+      "overlay": "z-10",
+      "content": "z-20",
+      "modal": "z-50"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": {
+      "card": "bg-white/5 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.36)]",
+      "panel": "bg-black/20 backdrop-blur-2xl border-l border-white/5"
+    },
+    "shadows": {
+      "artwork": "shadow-[0_20px_50px_rgba(0,0,0,0.5)]",
+      "floating": "shadow-2xl"
+    },
+    "radius": {
+      "artwork": "rounded-[2rem] md:rounded-[3rem]",
+      "card": "rounded-3xl",
+      "button": "rounded-full"
+    }
+  },
+  "components": {
+    "background_layer": {
+      "description": "Absolute positioned image covering full screen with heavy blur.",
+      "classes": "absolute inset-0 w-full h-full object-cover blur-[100px] scale-110 opacity-60 z-0"
+    },
+    "artwork_display": {
+      "description": "The hero element. Placed on the RIGHT side as requested.",
+      "classes": "relative z-20 aspect-square w-full max-w-[500px] mx-auto lg:mx-0 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] rounded-[2.5rem] overflow-hidden border border-white/10 ring-1 ring-white/20"
+    },
+    "player_controls": {
+      "description": "Minimalist controls. Play button is central and largest.",
+      "container_classes": "flex items-center justify-center gap-8 mt-8",
+      "play_button": "h-20 w-20 rounded-full bg-white text-black hover:scale-105 transition-transform flex items-center justify-center shadow-lg shadow-white/20",
+      "secondary_button": "text-white/70 hover:text-white transition-colors p-2"
+    },
+    "progress_bar": {
+      "description": "Sleek slider. LTR direction for time even in RTL layout.",
+      "classes": "w-full h-1.5 bg-white/10 rounded-full overflow-hidden cursor-pointer group",
+      "indicator": "h-full bg-white group-hover:bg-accent transition-all"
+    },
+    "playlist_drawer": {
+      "description": "Glassmorphic list of tracks.",
+      "classes": "backdrop-blur-md bg-black/40 border-t border-white/10 p-6 rounded-t-3xl mt-8"
+    }
+  },
+  "assets": {
+    "icons": "lucide-react",
+    "image_urls": {
+      "defaults": [
+        "https://images.unsplash.com/photo-1676068368612-1c8b3e2afed0?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "https://images.unsplash.com/photo-1717769165971-c81dfab13a1c?crop=entropy&cs=srgb&fm=jpg&q=85"
+      ]
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. RTL SETUP: Add 'dir=\"rtl\"' to the root <html> or main wrapper div immediately. This is non-negotiable.",
+    "2. FONT: Import 'Cairo' from Google Fonts in index.css. Apply it globally.",
+    "3. LAYOUT: Create a Two-Column Grid. Right Column = Large Artwork. Left Column = Controls & Info. (This flips the standard layout).",
+    "4. BLUR: Use the artwork image as a full-screen background with 'blur-3xl' or 'blur-[100px]' and 'opacity-50' to ensure text readability.",
+    "5. COMPONENTS: Use standard Shadcn Slider for the progress bar, but style it to look minimal (thin track, no thumb until hover).",
+    "6. ICONS: Use Lucide icons. 'Play', 'Pause', 'SkipForward', 'SkipBack', 'ListMusic', 'Search'.",
+    "7. YOUTUBE: Connect to the backend to fetch playback. Ensure the frontend handles loading states gracefully with skeletons.",
+    "8. THEME: Force Dark Mode. There is no light mode for this app.",
+    "9. DATA-TESTID: Add 'data-testid' to all buttons (play-btn, next-btn, etc) and inputs."
+  ],
+  "universal_guidelines": [
+    "Avoid generic AI slop styles.",
+    "No gradients on text.",
+    "Use 'sonner' for toasts.",
+    "Micro-animations on all interactions (scale on click, fade on hover)."
+  ]
+}
