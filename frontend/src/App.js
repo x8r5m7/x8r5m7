@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Play, Pause, SkipForward, SkipBack, Search, X } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Search, X, ListMusic, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -15,6 +15,7 @@ const API = BACKEND_URL + '/api';
 function App() {
   const [playlistUrl, setPlaylistUrl] = useState("");
   const [playlist, setPlaylist] = useState(null);
+  const [savedPlaylists, setSavedPlaylists] = useState([]);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -23,10 +24,11 @@ function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
-  const [showSearch, setShowSearch] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
   
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
+  const isInitializing = useRef(false);
 
   useEffect(() => {
     const tag = document.createElement('script');
@@ -37,49 +39,59 @@ function App() {
     window.onYouTubeIframeAPIReady = () => {
       console.log('YouTube IFrame API ready');
     };
+    
+    loadSavedPlaylists();
   }, []);
 
   useEffect(() => {
-    if (playlist && playlist.videos.length > 0 && window.YT) {
+    if (playlist && playlist.videos.length > 0 && window.YT && !isInitializing.current) {
       initializePlayer();
     }
   }, [currentVideoIndex, playlist]);
 
   const initializePlayer = () => {
+    if (isInitializing.current) return;
+    isInitializing.current = true;
+    
     if (playerRef.current) {
-      playerRef.current.destroy();
+      try {
+        playerRef.current.destroy();
+      } catch (e) {
+        console.log('Error destroying player:', e);
+      }
+      playerRef.current = null;
     }
 
     const videoId = playlist.videos[currentVideoIndex].video_id;
     
-    playerRef.current = new window.YT.Player('youtube-player', {
-      videoId: videoId,
-      playerVars: {
-        autoplay: 0,
-        controls: 0,
-        modestbranding: 1,
-        rel: 0
-      },
-      events: {
-        onReady: (event) => {
-          setDuration(event.target.getDuration());
-          if (isPlaying) {
-            event.target.playVideo();
-          }
+    setTimeout(() => {
+      playerRef.current = new window.YT.Player('youtube-player', {
+        videoId: videoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0
         },
-        onStateChange: (event) => {
-          if (event.data === window.YT.PlayerState.PLAYING) {
-            setIsPlaying(true);
-            startProgressTracking();
-          } else if (event.data === window.YT.PlayerState.PAUSED) {
-            setIsPlaying(false);
-            stopProgressTracking();
-          } else if (event.data === window.YT.PlayerState.ENDED) {
-            handleNext();
+        events: {
+          onReady: (event) => {
+            setDuration(event.target.getDuration());
+            isInitializing.current = false;
+          },
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.PLAYING) {
+              setIsPlaying(true);
+              startProgressTracking();
+            } else if (event.data === window.YT.PlayerState.PAUSED) {
+              setIsPlaying(false);
+              stopProgressTracking();
+            } else if (event.data === window.YT.PlayerState.ENDED) {
+              handleNext();
+            }
           }
         }
-      }
-    });
+      });
+    }, 100);
   };
 
   const startProgressTracking = () => {
@@ -101,8 +113,18 @@ function App() {
     }
   };
 
-  const loadPlaylist = async () => {
-    if (!playlistUrl) {
+  const loadSavedPlaylists = async () => {
+    try {
+      const response = await axios.get(API + '/playlists/saved');
+      setSavedPlaylists(response.data);
+    } catch (error) {
+      console.error('Error loading saved playlists:', error);
+    }
+  };
+
+  const loadPlaylist = async (url) => {
+    const urlToLoad = url || playlistUrl;
+    if (!urlToLoad) {
       toast.error("الرجاء إدخال رابط القائمة");
       return;
     }
@@ -110,18 +132,57 @@ function App() {
     setLoading(true);
     try {
       const response = await axios.post(API + '/playlist', {
-        playlist_url: playlistUrl
+        playlist_url: urlToLoad
       });
       
       setPlaylist(response.data);
       setCurrentVideoIndex(0);
+      setIsPlaying(false);
+      stopProgressTracking();
       toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
-      setShowSearch(false);
     } catch (error) {
       console.error('Error loading playlist:', error);
       toast.error(error.response?.data?.detail || "فشل تحميل القائمة");
     }
     setLoading(false);
+  };
+
+  const savePlaylist = async () => {
+    if (!playlistUrl) {
+      toast.error("الرجاء إدخال رابط القائمة");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await axios.post(API + '/playlist/save', {
+        playlist_url: playlistUrl
+      });
+      
+      toast.success('تم حفظ القائمة');
+      loadSavedPlaylists();
+      setPlaylistUrl("");
+    } catch (error) {
+      console.error('Error saving playlist:', error);
+      toast.error(error.response?.data?.detail || "فشل حفظ القائمة");
+    }
+    setLoading(false);
+  };
+
+  const deleteSavedPlaylist = async (playlistId, e) => {
+    e.stopPropagation();
+    try {
+      await axios.delete(API + '/playlist/saved/' + playlistId);
+      toast.success('تم حذف القائمة');
+      loadSavedPlaylists();
+    } catch (error) {
+      console.error('Error deleting playlist:', error);
+      toast.error("فشل حذف القائمة");
+    }
+  };
+
+  const loadSavedPlaylist = (playlistId) => {
+    loadPlaylist('https://www.youtube.com/playlist?list=' + playlistId);
   };
 
   const searchVideos = async () => {
@@ -158,18 +219,23 @@ function App() {
     });
     setCurrentVideoIndex(0);
     setSearchResults([]);
-    setShowSearch(false);
+    setIsPlaying(false);
+    stopProgressTracking();
     setProgress(0);
     setCurrentTime(0);
   };
 
   const togglePlay = () => {
-    if (!playerRef.current) return;
+    if (!playerRef.current || isInitializing.current) return;
     
-    if (isPlaying) {
-      playerRef.current.pauseVideo();
-    } else {
-      playerRef.current.playVideo();
+    try {
+      if (isPlaying) {
+        playerRef.current.pauseVideo();
+      } else {
+        playerRef.current.playVideo();
+      }
+    } catch (e) {
+      console.error('Error toggling play:', e);
     }
   };
 
@@ -179,6 +245,8 @@ function App() {
     setCurrentVideoIndex(nextIndex);
     setProgress(0);
     setCurrentTime(0);
+    setIsPlaying(false);
+    stopProgressTracking();
   };
 
   const handlePrevious = () => {
@@ -187,14 +255,20 @@ function App() {
     setCurrentVideoIndex(prevIndex);
     setProgress(0);
     setCurrentTime(0);
+    setIsPlaying(false);
+    stopProgressTracking();
   };
 
   const handleSeek = (value) => {
-    if (!playerRef.current) return;
-    const seekTime = (value[0] / 100) * duration;
-    playerRef.current.seekTo(seekTime, true);
-    setProgress(value[0]);
-    setCurrentTime(seekTime);
+    if (!playerRef.current || isInitializing.current) return;
+    try {
+      const seekTime = (value[0] / 100) * duration;
+      playerRef.current.seekTo(seekTime, true);
+      setProgress(value[0]);
+      setCurrentTime(seekTime);
+    } catch (e) {
+      console.error('Error seeking:', e);
+    }
   };
 
   const formatTime = (seconds) => {
@@ -223,39 +297,93 @@ function App() {
 
       <div className="relative z-20 min-h-screen flex">
         
-        {/* Compact Playlist Sidebar */}
-        {playlist && (
-          <div className="hidden lg:block w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6">
-            <h3 className="text-xl font-bold text-white mb-4">{playlist.title}</h3>
-            <ScrollArea className="h-[calc(100vh-120px)]">
-              <div className="space-y-2">
-                {playlist.videos.map((video, index) => (
-                  <div
-                    key={video.video_id}
-                    data-testid={'playlist-item-' + index}
-                    onClick={() => {
-                      setCurrentVideoIndex(index);
-                      setProgress(0);
-                      setCurrentTime(0);
-                    }}
-                    className={'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all ' + (
-                      index === currentVideoIndex
-                        ? 'bg-white/20 border border-white/30'
-                        : 'hover:bg-white/10 border border-transparent'
-                    )}
-                  >
-                    <img
-                      src={video.thumbnail}
-                      alt={video.title}
-                      className="w-12 h-12 object-cover rounded"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-medium truncate">{video.title}</p>
-                      <p className="text-white/50 text-xs">{video.duration}</p>
-                    </div>
+        {/* Sidebar */}
+        {showSidebar && (
+          <div className="w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6 transition-all">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold text-white">قوائم التشغيل</h3>
+              <Button
+                data-testid="close-sidebar-btn"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowSidebar(false)}
+                className="text-white/70 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            <ScrollArea className="h-[calc(100vh-80px)]">
+              {/* Saved Playlists */}
+              {savedPlaylists.length > 0 && (
+                <div className="mb-6">
+                  <h4 className="text-sm text-white/60 mb-3">القوائم المحفوظة</h4>
+                  <div className="space-y-2">
+                    {savedPlaylists.map((pl) => (
+                      <div
+                        key={pl.id}
+                        onClick={() => loadSavedPlaylist(pl.playlist_id)}
+                        className="flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-white/10 transition-all border border-white/10"
+                      >
+                        <img
+                          src={pl.thumbnail}
+                          alt={pl.title}
+                          className="w-12 h-12 object-cover rounded"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white text-sm font-medium truncate">{pl.title}</p>
+                          <p className="text-white/50 text-xs">{pl.video_count} فيديو</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => deleteSavedPlaylist(pl.playlist_id, e)}
+                          className="text-white/50 hover:text-red-400 p-1"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
+              
+              {/* Current Playlist */}
+              {playlist && (
+                <div>
+                  <h4 className="text-sm text-white/60 mb-3">القائمة الحالية</h4>
+                  <div className="space-y-2">
+                    {playlist.videos.map((video, index) => (
+                      <div
+                        key={video.video_id}
+                        data-testid={'playlist-item-' + index}
+                        onClick={() => {
+                          setCurrentVideoIndex(index);
+                          setProgress(0);
+                          setCurrentTime(0);
+                          setIsPlaying(false);
+                          stopProgressTracking();
+                        }}
+                        className={'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all ' + (
+                          index === currentVideoIndex
+                            ? 'bg-white/20 border border-white/30'
+                            : 'hover:bg-white/10 border border-transparent'
+                        )}
+                      >
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          className="w-12 h-12 object-cover rounded"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white text-sm font-medium truncate">{video.title}</p>
+                          <p className="text-white/50 text-xs">{video.duration}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </ScrollArea>
           </div>
         )}
@@ -265,41 +393,61 @@ function App() {
           
           {/* Search Bar */}
           <div className="p-6 backdrop-blur-xl bg-black/20 border-b border-white/10">
-            <div className="max-w-4xl mx-auto flex gap-3">
-              <div className="flex-1 flex gap-2">
-                <Input
-                  data-testid="search-input"
-                  placeholder="ابحث عن أغنية..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
-                />
-                <Button
-                  data-testid="search-btn"
-                  onClick={searchVideos}
-                  disabled={loading}
-                  className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
-                >
-                  <Search className="h-5 w-5" />
-                </Button>
+            <div className="max-w-4xl mx-auto">
+              <div className="flex gap-3 mb-3">
+                {!showSidebar && (
+                  <Button
+                    data-testid="show-sidebar-btn"
+                    onClick={() => setShowSidebar(true)}
+                    className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
+                  >
+                    <ListMusic className="h-5 w-5" />
+                  </Button>
+                )}
+                
+                <div className="flex-1 flex gap-2">
+                  <Input
+                    data-testid="search-input"
+                    placeholder="ابحث عن أغنية..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
+                    className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
+                  />
+                  <Button
+                    data-testid="search-btn"
+                    onClick={searchVideos}
+                    disabled={loading}
+                    className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
+                  >
+                    <Search className="h-5 w-5" />
+                  </Button>
+                </div>
               </div>
               
               <div className="flex gap-2">
                 <Input
                   data-testid="playlist-url-input"
-                  placeholder="أو رابط playlist"
+                  placeholder="رابط playlist من يوتيوب"
                   value={playlistUrl}
                   onChange={(e) => setPlaylistUrl(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 w-64"
+                  className="flex-1 bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
                 />
                 <Button
                   data-testid="load-playlist-btn"
-                  onClick={loadPlaylist}
+                  onClick={() => loadPlaylist()}
                   disabled={loading}
                   className="h-12 bg-white/20 hover:bg-white/30 text-white border-0"
                 >
                   تحميل
+                </Button>
+                <Button
+                  data-testid="save-playlist-btn"
+                  onClick={savePlaylist}
+                  disabled={loading}
+                  className="h-12 bg-white/20 hover:bg-white/30 text-white border-0"
+                >
+                  حفظ
                 </Button>
               </div>
             </div>
@@ -377,7 +525,7 @@ function App() {
                         onClick={handlePrevious}
                         variant="ghost"
                         size="icon"
-                        className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
+                        className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
                         <SkipForward className="h-6 w-6" />
                       </Button>
@@ -385,13 +533,13 @@ function App() {
                       <Button
                         data-testid="play-pause-btn"
                         onClick={togglePlay}
-                        className="h-20 w-20 bg-white text-black hover:bg-white/90 hover:scale-105 transition-transform"
-                        style={{ borderRadius: 0 }}
+                        variant="ghost"
+                        className="text-white hover:text-white hover:bg-transparent hover:scale-110 transition-transform p-0 h-auto"
                       >
                         {isPlaying ? (
-                          <Pause className="h-8 w-8" fill="currentColor" />
+                          <Pause className="h-16 w-16" fill="white" />
                         ) : (
-                          <Play className="h-8 w-8 mr-1" fill="currentColor" />
+                          <Play className="h-16 w-16" fill="white" />
                         )}
                       </Button>
                       
@@ -400,7 +548,7 @@ function App() {
                         onClick={handleNext}
                         variant="ghost"
                         size="icon"
-                        className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
+                        className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
                         <SkipBack className="h-6 w-6" />
                       </Button>
