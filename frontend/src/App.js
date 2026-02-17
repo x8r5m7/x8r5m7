@@ -174,7 +174,7 @@ function App() {
       
       {/* Background blur layer */}
       <div 
-        className="fixed inset-0 w-full h-full object-cover blur-[120px] scale-110 opacity-40 z-0 transition-all duration-1000"
+        className="fixed inset-0 w-full h-full object-cover blur-sm scale-105 opacity-70 z-0 transition-all duration-1000"
         style={{
           backgroundImage: 'url(' + currentThumbnail + ')',
           backgroundSize: 'cover',
@@ -242,8 +242,8 @@ function App() {
             <div className="w-full max-w-6xl">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
                 
-                {/* Controls section - Left side */}
-                <div className="lg:col-span-7 space-y-8 order-2 lg:order-1">
+                {/* Controls section - Right side */}
+                <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
                   {/* Song info */}
                   <div className="text-center lg:text-right space-y-3">
                     <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight" data-testid="song-title">
@@ -269,7 +269,8 @@ function App() {
                     <Button
                       data-testid="play-pause-btn"
                       onClick={togglePlay}
-                      className="h-20 w-20 rounded-full bg-white text-black hover:bg-white/90 hover:scale-105 transition-transform shadow-lg shadow-white/20"
+                      className="h-20 w-20 bg-white text-black hover:bg-white/90 hover:scale-105 transition-transform"
+                      style={{ borderRadius: 0 }}
                     >
                       {isPlaying ? (
                         <Pause className="h-8 w-8" fill="currentColor" />
@@ -319,14 +320,14 @@ function App() {
                   </div>
                 </div>
 
-                {/* Artwork - Right side */}
-                <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center">
+                {/* Artwork - Left side */}
+                <div className="lg:col-span-5 order-1 lg:order-1 flex justify-center">
                   <div className="relative aspect-square w-full max-w-[400px] lg:max-w-[500px]">
                     <img
                       data-testid="song-artwork"
                       src={currentThumbnail}
                       alt="Album Art"
-                      className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)] border border-white/10 ring-1 ring-white/20"
+                      className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)]"
                     />
                     {/* Hidden YouTube player */}
                     <div id="youtube-player" className="hidden" />

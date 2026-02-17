@@ -3,11 +3,11 @@
   background: #0a0a0a;
 }
 
-/* Custom slider styles */
+/* Custom slider styles - hide thumb */
 [role="slider"] {
-  background: white !important;
-  border: 2px solid white !important;
-  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.3) !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Smooth transitions */
