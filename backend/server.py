@@ -52,7 +52,12 @@ class VideoInfo(BaseModel):
 
 class PlaylistRequest(BaseModel):
     playlist_url: str
-    api_key: str
+    api_key: Optional[str] = None
+
+class SearchRequest(BaseModel):
+    query: str
+    max_results: Optional[int] = 20
+    api_key: Optional[str] = None
 
 class PlaylistResponse(BaseModel):
     playlist_id: str
@@ -102,7 +107,11 @@ async def get_playlist_info(request: PlaylistRequest):
         if not playlist_id:
             raise HTTPException(status_code=400, detail="Invalid playlist URL")
         
-        youtube = get_youtube_service(request.api_key)
+        api_key = request.api_key or os.environ.get('YOUTUBE_API_KEY')
+        if not api_key:
+            raise HTTPException(status_code=400, detail="YouTube API key required")
+        
+        youtube = get_youtube_service(api_key)
         
         # Get playlist details
         playlist_request = youtube.playlists().list(
@@ -170,6 +179,63 @@ async def get_playlist_info(request: PlaylistRequest):
             raise HTTPException(status_code=400, detail=f"YouTube API error: {str(e)}")
     except Exception as e:
         logging.error(f"Error fetching playlist: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/search", response_model=List[VideoInfo])
+async def search_videos(request: SearchRequest):
+    """Search for videos on YouTube"""
+    try:
+        api_key = request.api_key or os.environ.get('YOUTUBE_API_KEY')
+        if not api_key:
+            raise HTTPException(status_code=400, detail="YouTube API key required")
+        
+        youtube = get_youtube_service(api_key)
+        
+        # Search for videos
+        search_request = youtube.search().list(
+            part="snippet",
+            q=request.query,
+            type="video",
+            maxResults=request.max_results,
+            videoCategoryId="10"
+        )
+        search_response = search_request.execute()
+        
+        # Get video IDs
+        video_ids = [item['id']['videoId'] for item in search_response.get('items', [])]
+        
+        if not video_ids:
+            return []
+        
+        # Get video details including duration
+        videos_request = youtube.videos().list(
+            part="contentDetails,snippet",
+            id=','.join(video_ids)
+        )
+        videos_response = videos_request.execute()
+        
+        videos = []
+        for video in videos_response.get('items', []):
+            videos.append(VideoInfo(
+                video_id=video['id'],
+                title=video['snippet']['title'],
+                thumbnail=video['snippet']['thumbnails']['high']['url'],
+                duration=parse_duration(video['contentDetails']['duration']),
+                channel_title=video['snippet']['channelTitle']
+            ))
+        
+        return videos
+        
+    except HttpError as e:
+        error_content = str(e)
+        if "quotaExceeded" in error_content:
+            raise HTTPException(status_code=429, detail="YouTube API quota exceeded")
+        elif "keyInvalid" in error_content:
+            raise HTTPException(status_code=401, detail="Invalid YouTube API key")
+        else:
+            raise HTTPException(status_code=400, detail=f"YouTube API error: {str(e)}")
+    except Exception as e:
+        logging.error(f"Error searching videos: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/")
