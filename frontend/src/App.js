@@ -162,7 +162,7 @@ function App() {
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    return mins + ':' + (secs < 10 ? '0' : '') + secs;
   };
 
   const currentVideo = playlist?.videos[currentVideoIndex];
