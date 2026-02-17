@@ -59,6 +59,16 @@ class SearchRequest(BaseModel):
     max_results: Optional[int] = 20
     api_key: Optional[str] = None
 
+class SavedPlaylist(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    playlist_id: str
+    title: str
+    thumbnail: str
+    video_count: int
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class PlaylistResponse(BaseModel):
     playlist_id: str
     title: str
@@ -236,6 +246,90 @@ async def search_videos(request: SearchRequest):
             raise HTTPException(status_code=400, detail=f"YouTube API error: {str(e)}")
     except Exception as e:
         logging.error(f"Error searching videos: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/playlist/save")
+async def save_playlist(request: PlaylistRequest):
+    """Save a playlist to database"""
+    try:
+        playlist_id = extract_playlist_id(request.playlist_url)
+        if not playlist_id:
+            raise HTTPException(status_code=400, detail="Invalid playlist URL")
+        
+        api_key = request.api_key or os.environ.get('YOUTUBE_API_KEY')
+        if not api_key:
+            raise HTTPException(status_code=400, detail="YouTube API key required")
+        
+        youtube = get_youtube_service(api_key)
+        
+        # Get playlist details
+        playlist_request = youtube.playlists().list(
+            part="snippet,contentDetails",
+            id=playlist_id
+        )
+        playlist_response = playlist_request.execute()
+        
+        if not playlist_response.get('items'):
+            raise HTTPException(status_code=404, detail="Playlist not found")
+        
+        item = playlist_response['items'][0]
+        snippet = item['snippet']
+        
+        # Check if already saved
+        existing = await db.saved_playlists.find_one({"playlist_id": playlist_id}, {"_id": 0})
+        if existing:
+            raise HTTPException(status_code=400, detail="Playlist already saved")
+        
+        saved_playlist = SavedPlaylist(
+            playlist_id=playlist_id,
+            title=snippet['title'],
+            thumbnail=snippet['thumbnails']['high']['url'],
+            video_count=item['contentDetails']['itemCount']
+        )
+        
+        doc = saved_playlist.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        
+        await db.saved_playlists.insert_one(doc)
+        
+        return saved_playlist
+        
+    except HttpError as e:
+        error_content = str(e)
+        if "quotaExceeded" in error_content:
+            raise HTTPException(status_code=429, detail="YouTube API quota exceeded")
+        raise HTTPException(status_code=400, detail=f"YouTube API error: {str(e)}")
+    except Exception as e:
+        if "already saved" in str(e):
+            raise e
+        logging.error(f"Error saving playlist: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/playlists/saved", response_model=List[SavedPlaylist])
+async def get_saved_playlists():
+    """Get all saved playlists"""
+    try:
+        playlists = await db.saved_playlists.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+        
+        for playlist in playlists:
+            if isinstance(playlist['created_at'], str):
+                playlist['created_at'] = datetime.fromisoformat(playlist['created_at'])
+        
+        return playlists
+    except Exception as e:
+        logging.error(f"Error fetching saved playlists: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/playlist/saved/{playlist_id}")
+async def delete_saved_playlist(playlist_id: str):
+    """Delete a saved playlist"""
+    try:
+        result = await db.saved_playlists.delete_one({"playlist_id": playlist_id})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Playlist not found")
+        return {"message": "Playlist deleted"}
+    except Exception as e:
+        logging.error(f"Error deleting playlist: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/")
