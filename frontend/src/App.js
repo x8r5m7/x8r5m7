@@ -117,7 +117,7 @@ function App() {
       
       setPlaylist(response.data);
       setCurrentVideoIndex(0);
-      toast.success(`تم تحميل ${response.data.videos.length} أغنية");
+      toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
     } catch (error) {
       console.error('Error loading playlist:', error);
       toast.error(error.response?.data?.detail || "فشل تحميل القائمة");
