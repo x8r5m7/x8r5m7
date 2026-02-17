@@ -176,7 +176,7 @@ function App() {
       <div 
         className="fixed inset-0 w-full h-full object-cover blur-[120px] scale-110 opacity-40 z-0 transition-all duration-1000"
         style={{
-          backgroundImage: `url(${currentThumbnail})`,
+          backgroundImage: 'url(' + currentThumbnail + ')',
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }}
