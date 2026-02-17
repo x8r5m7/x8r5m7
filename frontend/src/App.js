@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Play, Pause, SkipForward, SkipBack, ListMusic, Loader2 } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -10,24 +10,24 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const API = BACKEND_URL + '/api';
 
 function App() {
   const [playlistUrl, setPlaylistUrl] = useState("");
-  const [apiKey, setApiKey] = useState("");
   const [playlist, setPlaylist] = useState(null);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showPlaylist, setShowPlaylist] = useState(false);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [showSearch, setShowSearch] = useState(false);
   
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
 
-  // Load YouTube IFrame API
   useEffect(() => {
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
@@ -39,7 +39,6 @@ function App() {
     };
   }, []);
 
-  // Initialize player when video changes
   useEffect(() => {
     if (playlist && playlist.videos.length > 0 && window.YT) {
       initializePlayer();
@@ -103,26 +102,65 @@ function App() {
   };
 
   const loadPlaylist = async () => {
-    if (!playlistUrl || !apiKey) {
-      toast.error("الرجاء إدخال رابط القائمة ومفتاح API");
+    if (!playlistUrl) {
+      toast.error("الرجاء إدخال رابط القائمة");
       return;
     }
 
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/playlist`, {
-        playlist_url: playlistUrl,
-        api_key: apiKey
+      const response = await axios.post(API + '/playlist', {
+        playlist_url: playlistUrl
       });
       
       setPlaylist(response.data);
       setCurrentVideoIndex(0);
       toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
+      setShowSearch(false);
     } catch (error) {
       console.error('Error loading playlist:', error);
       toast.error(error.response?.data?.detail || "فشل تحميل القائمة");
     }
     setLoading(false);
+  };
+
+  const searchVideos = async () => {
+    if (!searchQuery) {
+      toast.error("الرجاء إدخال كلمة البحث");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(API + '/search', {
+        query: searchQuery,
+        max_results: 20
+      });
+      
+      setSearchResults(response.data);
+      if (response.data.length === 0) {
+        toast.error("لم يتم العثور على نتائج");
+      } else {
+        toast.success('تم العثور على ' + response.data.length + ' نتيجة');
+      }
+    } catch (error) {
+      console.error('Error searching:', error);
+      toast.error(error.response?.data?.detail || "فشل البحث");
+    }
+    setLoading(false);
+  };
+
+  const playFromSearch = (video) => {
+    setPlaylist({
+      playlist_id: 'search',
+      title: 'نتائج البحث',
+      videos: [video]
+    });
+    setCurrentVideoIndex(0);
+    setSearchResults([]);
+    setShowSearch(false);
+    setProgress(0);
+    setCurrentTime(0);
   };
 
   const togglePlay = () => {
@@ -172,7 +210,6 @@ function App() {
     <div className="App" dir="rtl">
       <Toaster position="top-center" richColors />
       
-      {/* Background blur layer */}
       <div 
         className="fixed inset-0 w-full h-full object-cover blur-sm scale-105 opacity-70 z-0 transition-all duration-1000"
         style={{
@@ -182,198 +219,220 @@ function App() {
         }}
       />
       
-      {/* Overlay */}
       <div className="fixed inset-0 bg-black/50 z-10" />
 
-      <div className="relative z-20 min-h-screen flex flex-col">
-        {/* Setup section */}
-        {!playlist && (
-          <div className="flex-1 flex items-center justify-center p-6">
-            <div className="w-full max-w-md space-y-6 backdrop-blur-2xl bg-white/5 p-8 rounded-3xl border border-white/10 shadow-2xl">
-              <h1 className="text-4xl font-black text-center text-white mb-8">مشغل الأغاني</h1>
+      <div className="relative z-20 min-h-screen flex">
+        
+        {/* Compact Playlist Sidebar */}
+        {playlist && (
+          <div className="hidden lg:block w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6">
+            <h3 className="text-xl font-bold text-white mb-4">{playlist.title}</h3>
+            <ScrollArea className="h-[calc(100vh-120px)]">
+              <div className="space-y-2">
+                {playlist.videos.map((video, index) => (
+                  <div
+                    key={video.video_id}
+                    data-testid={'playlist-item-' + index}
+                    onClick={() => {
+                      setCurrentVideoIndex(index);
+                      setProgress(0);
+                      setCurrentTime(0);
+                    }}
+                    className={'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all ' + (
+                      index === currentVideoIndex
+                        ? 'bg-white/20 border border-white/30'
+                        : 'hover:bg-white/10 border border-transparent'
+                    )}
+                  >
+                    <img
+                      src={video.thumbnail}
+                      alt={video.title}
+                      className="w-12 h-12 object-cover rounded"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm font-medium truncate">{video.title}</p>
+                      <p className="text-white/50 text-xs">{video.duration}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col">
+          
+          {/* Search Bar */}
+          <div className="p-6 backdrop-blur-xl bg-black/20 border-b border-white/10">
+            <div className="max-w-4xl mx-auto flex gap-3">
+              <div className="flex-1 flex gap-2">
+                <Input
+                  data-testid="search-input"
+                  placeholder="ابحث عن أغنية..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
+                />
+                <Button
+                  data-testid="search-btn"
+                  onClick={searchVideos}
+                  disabled={loading}
+                  className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
+                >
+                  <Search className="h-5 w-5" />
+                </Button>
+              </div>
               
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm text-white/70 mb-2 block">رابط قائمة التشغيل</label>
-                  <Input
-                    data-testid="playlist-url-input"
-                    placeholder="https://youtube.com/playlist?list=..."
-                    value={playlistUrl}
-                    onChange={(e) => setPlaylistUrl(e.target.value)}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
-                  />
-                </div>
-                
-                <div>
-                  <label className="text-sm text-white/70 mb-2 block">مفتاح YouTube API</label>
-                  <Input
-                    data-testid="api-key-input"
-                    type="password"
-                    placeholder="أدخل مفتاح API"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
-                  />
-                </div>
-                
+              <div className="flex gap-2">
+                <Input
+                  data-testid="playlist-url-input"
+                  placeholder="أو رابط playlist"
+                  value={playlistUrl}
+                  onChange={(e) => setPlaylistUrl(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 w-64"
+                />
                 <Button
                   data-testid="load-playlist-btn"
                   onClick={loadPlaylist}
                   disabled={loading}
-                  className="w-full h-12 bg-white text-black hover:bg-white/90 font-bold text-lg rounded-full"
+                  className="h-12 bg-white/20 hover:bg-white/30 text-white border-0"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="ml-2 h-5 w-5 animate-spin" />
-                      جاري التحميل...
-                    </>
-                  ) : (
-                    'تحميل القائمة'
-                  )}
+                  تحميل
                 </Button>
               </div>
             </div>
+
+            {/* Search Results */}
+            {searchResults.length > 0 && (
+              <div className="mt-4 max-w-4xl mx-auto backdrop-blur-xl bg-black/40 rounded-2xl p-4 max-h-[300px] overflow-y-auto">
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="text-white font-bold">نتائج البحث</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSearchResults([])}
+                    className="text-white/70 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {searchResults.map((video) => (
+                    <div
+                      key={video.video_id}
+                      onClick={() => playFromSearch(video)}
+                      className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white/10 transition-all"
+                    >
+                      <img
+                        src={video.thumbnail}
+                        alt={video.title}
+                        className="w-16 h-16 object-cover rounded"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white text-sm font-medium truncate">{video.title}</p>
+                        <p className="text-white/50 text-xs">{video.channel_title}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
 
-        {/* Player section */}
-        {playlist && (
-          <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-            <div className="w-full max-w-6xl">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
-                
-                {/* Controls section - Right side */}
-                <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
-                  {/* Song info */}
-                  <div className="text-center lg:text-right space-y-3">
-                    <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight" data-testid="song-title">
-                      {currentVideo?.title || 'اسم الأغنية'}
-                    </h2>
-                    <p className="text-lg md:text-xl text-white/60 font-medium" data-testid="artist-name">
-                      {currentVideo?.channel_title || 'اسم الفنان'}
-                    </p>
-                  </div>
-
-                  {/* Controls */}
-                  <div className="flex items-center justify-center gap-6">
-                    <Button
-                      data-testid="previous-btn"
-                      onClick={handlePrevious}
-                      variant="ghost"
-                      size="icon"
-                      className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
-                    >
-                      <SkipForward className="h-6 w-6" />
-                    </Button>
-                    
-                    <Button
-                      data-testid="play-pause-btn"
-                      onClick={togglePlay}
-                      className="h-20 w-20 bg-white text-black hover:bg-white/90 hover:scale-105 transition-transform"
-                      style={{ borderRadius: 0 }}
-                    >
-                      {isPlaying ? (
-                        <Pause className="h-8 w-8" fill="currentColor" />
-                      ) : (
-                        <Play className="h-8 w-8 mr-1" fill="currentColor" />
-                      )}
-                    </Button>
-                    
-                    <Button
-                      data-testid="next-btn"
-                      onClick={handleNext}
-                      variant="ghost"
-                      size="icon"
-                      className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
-                    >
-                      <SkipBack className="h-6 w-6" />
-                    </Button>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="space-y-2" dir="ltr">
-                    <Slider
-                      data-testid="progress-slider"
-                      value={[progress]}
-                      max={100}
-                      step={0.1}
-                      onValueChange={handleSeek}
-                      className="cursor-pointer"
-                    />
-                    <div className="flex justify-between text-sm text-white/50">
-                      <span>{formatTime(currentTime)}</span>
-                      <span>{formatTime(duration)}</span>
+          {/* Player section */}
+          {playlist ? (
+            <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+              <div className="w-full max-w-5xl">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
+                  
+                  {/* Artwork - Left side */}
+                  <div className="lg:col-span-5 order-1 lg:order-1 flex justify-center">
+                    <div className="relative aspect-square w-full max-w-[400px] lg:max-w-[500px]">
+                      <img
+                        data-testid="song-artwork"
+                        src={currentThumbnail}
+                        alt="Album Art"
+                        className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)]"
+                      />
+                      <div id="youtube-player" className="hidden" />
                     </div>
                   </div>
 
-                  {/* Playlist toggle */}
-                  <div className="flex justify-center">
-                    <Button
-                      data-testid="playlist-toggle-btn"
-                      onClick={() => setShowPlaylist(!showPlaylist)}
-                      variant="ghost"
-                      className="text-white/70 hover:text-white hover:bg-white/10 gap-2"
-                    >
-                      <ListMusic className="h-5 w-5" />
-                      <span>قائمة التشغيل ({playlist.videos.length})</span>
-                    </Button>
-                  </div>
-                </div>
+                  {/* Controls section - Right side */}
+                  <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
+                    <div className="text-center lg:text-right space-y-3">
+                      <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight" data-testid="song-title">
+                        {currentVideo?.title || 'اسم الأغنية'}
+                      </h2>
+                      <p className="text-lg md:text-xl text-white/60 font-medium" data-testid="artist-name">
+                        {currentVideo?.channel_title || 'اسم الفنان'}
+                      </p>
+                    </div>
 
-                {/* Artwork - Left side */}
-                <div className="lg:col-span-5 order-1 lg:order-1 flex justify-center">
-                  <div className="relative aspect-square w-full max-w-[400px] lg:max-w-[500px]">
-                    <img
-                      data-testid="song-artwork"
-                      src={currentThumbnail}
-                      alt="Album Art"
-                      className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)]"
-                    />
-                    {/* Hidden YouTube player */}
-                    <div id="youtube-player" className="hidden" />
+                    <div className="flex items-center justify-center gap-6">
+                      <Button
+                        data-testid="previous-btn"
+                        onClick={handlePrevious}
+                        variant="ghost"
+                        size="icon"
+                        className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
+                      >
+                        <SkipForward className="h-6 w-6" />
+                      </Button>
+                      
+                      <Button
+                        data-testid="play-pause-btn"
+                        onClick={togglePlay}
+                        className="h-20 w-20 bg-white text-black hover:bg-white/90 hover:scale-105 transition-transform"
+                        style={{ borderRadius: 0 }}
+                      >
+                        {isPlaying ? (
+                          <Pause className="h-8 w-8" fill="currentColor" />
+                        ) : (
+                          <Play className="h-8 w-8 mr-1" fill="currentColor" />
+                        )}
+                      </Button>
+                      
+                      <Button
+                        data-testid="next-btn"
+                        onClick={handleNext}
+                        variant="ghost"
+                        size="icon"
+                        className="text-white/70 hover:text-white hover:bg-white/10 transition-all h-12 w-12 rounded-full"
+                      >
+                        <SkipBack className="h-6 w-6" />
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2" dir="ltr">
+                      <Slider
+                        data-testid="progress-slider"
+                        value={[progress]}
+                        max={100}
+                        step={0.1}
+                        onValueChange={handleSeek}
+                        className="cursor-pointer"
+                      />
+                      <div className="flex justify-between text-sm text-white/50">
+                        <span>{formatTime(currentTime)}</span>
+                        <span>{formatTime(duration)}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              {/* Playlist panel */}
-              {showPlaylist && (
-                <div className="mt-8 backdrop-blur-xl bg-black/40 border border-white/10 rounded-3xl p-6 max-h-[400px]" data-testid="playlist-panel">
-                  <ScrollArea className="h-[350px]">
-                    <div className="space-y-2">
-                      {playlist.videos.map((video, index) => (
-                        <div
-                          key={video.video_id}
-                          data-testid={'playlist-item-' + index}
-                          onClick={() => {
-                            setCurrentVideoIndex(index);
-                            setProgress(0);
-                            setCurrentTime(0);
-                          }}
-                          className={'flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all ' + (
-                            index === currentVideoIndex
-                              ? 'bg-white/20 border border-white/30'
-                              : 'hover:bg-white/5 border border-transparent'
-                          )}
-                        >
-                          <img
-                            src={video.thumbnail}
-                            alt={video.title}
-                            className="w-16 h-16 object-cover rounded-lg"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-white font-medium truncate">{video.title}</p>
-                            <p className="text-white/50 text-sm">{video.channel_title}</p>
-                          </div>
-                          <span className="text-white/50 text-sm">{video.duration}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="flex-1 flex items-center justify-center p-6">
+              <div className="text-center text-white/60">
+                <Search className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <p className="text-xl">ابحث عن أغنية أو حمّل playlist للبدء</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
