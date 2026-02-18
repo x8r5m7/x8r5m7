@@ -27,7 +27,7 @@ function App() {
   const [searchResults, setSearchResults] = useState([]);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showSearchBar, setShowSearchBar] = useState(false);
-  const [showPlaylistDialog, setShowPlaylistDialog] = useState(false);
+  const [showPlaylistBar, setShowPlaylistBar] = useState(false);
   
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
@@ -152,7 +152,7 @@ function App() {
       setCurrentVideoIndex(0);
       stopProgressTracking();
       toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
-      setShowPlaylistDialog(false);
+      setShowPlaylistBar(false);
       setPlaylistUrl("");
     } catch (error) {
       console.error('Error loading playlist:', error);
@@ -176,7 +176,7 @@ function App() {
       toast.success('تم حفظ القائمة');
       loadSavedPlaylists();
       setPlaylistUrl("");
-      setShowPlaylistDialog(false);
+      setShowPlaylistBar(false);
     } catch (error) {
       console.error('Error saving playlist:', error);
       toast.error(error.response?.data?.detail || "فشل حفظ القائمة");
@@ -430,18 +430,53 @@ function App() {
             {/* Toggle search button */}
             <Button
               data-testid="search-toggle-btn"
-              onClick={() => setShowSearchBar(!showSearchBar)}
+              onClick={() => {
+                setShowSearchBar(!showSearchBar);
+                if (showPlaylistBar) setShowPlaylistBar(false);
+              }}
               className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
             >
               {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </Button>
             
+            {/* Playlist bar with smooth animation */}
+            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showPlaylistBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
+              <Input
+                data-testid="playlist-input"
+                placeholder="رابط playlist من يوتيوب"
+                value={playlistUrl}
+                onChange={(e) => setPlaylistUrl(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && loadPlaylist()}
+                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+              />
+              <Button
+                onClick={() => loadPlaylist()}
+                disabled={loading}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+                title="تحميل"
+              >
+                <Download className="h-5 w-5" />
+              </Button>
+              <Button
+                onClick={savePlaylist}
+                disabled={loading}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+                title="حفظ"
+              >
+                <Bookmark className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            {/* Toggle playlist button */}
             <Button
-              data-testid="playlist-btn"
-              onClick={() => setShowPlaylistDialog(true)}
+              data-testid="playlist-toggle-btn"
+              onClick={() => {
+                setShowPlaylistBar(!showPlaylistBar);
+                if (showSearchBar) setShowSearchBar(false);
+              }}
               className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
             >
-              <Link className="h-5 w-5" />
+              {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
             </Button>
           </div>
 
@@ -484,38 +519,11 @@ function App() {
           )}
 
           {/* Playlist Dialog */}
-          <Dialog open={showPlaylistDialog} onOpenChange={setShowPlaylistDialog}>
+          <Dialog open={false} onOpenChange={() => {}}>
             <DialogContent className="bg-black/90 backdrop-blur-xl border-white/20 text-white">
               <DialogHeader>
                 <DialogTitle className="text-white text-xl">إضافة قائمة تشغيل</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4">
-                <Input
-                  data-testid="playlist-url-input-dialog"
-                  placeholder="رابط playlist من يوتيوب"
-                  value={playlistUrl}
-                  onChange={(e) => setPlaylistUrl(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
-                />
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    onClick={() => loadPlaylist()}
-                    disabled={loading}
-                    className="h-10 w-10 rounded-full bg-white/20 hover:bg-white/30 text-white p-0"
-                    title="تحميل"
-                  >
-                    <Download className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    onClick={savePlaylist}
-                    disabled={loading}
-                    className="h-10 w-10 rounded-full bg-white/20 hover:bg-white/30 text-white p-0"
-                    title="حفظ"
-                  >
-                    <Bookmark className="h-5 w-5" />
-                  </Button>
-                </div>
-              </div>
             </DialogContent>
           </Dialog>
 
@@ -555,7 +563,7 @@ function App() {
                         size="icon"
                         className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
-                        <SkipForward className="h-6 w-6" />
+                        <SkipBack className="h-6 w-6" />
                       </Button>
                       
                       <Button
@@ -578,7 +586,7 @@ function App() {
                         size="icon"
                         className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
-                        <SkipBack className="h-6 w-6" />
+                        <SkipForward className="h-6 w-6" />
                       </Button>
                     </div>
 
