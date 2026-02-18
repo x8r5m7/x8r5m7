@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Play, Pause, SkipForward, SkipBack, Search, X, ListMusic, Trash2 } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Search, X, ListMusic, Trash2, Download, Bookmark, Link } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -25,6 +26,8 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [showSearchDialog, setShowSearchDialog] = useState(false);
+  const [showPlaylistDialog, setShowPlaylistDialog] = useState(false);
   
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
@@ -140,6 +143,8 @@ function App() {
       setIsPlaying(false);
       stopProgressTracking();
       toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
+      setShowPlaylistDialog(false);
+      setPlaylistUrl("");
     } catch (error) {
       console.error('Error loading playlist:', error);
       toast.error(error.response?.data?.detail || "فشل تحميل القائمة");
@@ -162,6 +167,7 @@ function App() {
       toast.success('تم حفظ القائمة');
       loadSavedPlaylists();
       setPlaylistUrl("");
+      setShowPlaylistDialog(false);
     } catch (error) {
       console.error('Error saving playlist:', error);
       toast.error(error.response?.data?.detail || "فشل حفظ القائمة");
@@ -219,6 +225,8 @@ function App() {
     });
     setCurrentVideoIndex(0);
     setSearchResults([]);
+    setShowSearchDialog(false);
+    setSearchQuery("");
     setIsPlaying(false);
     stopProgressTracking();
     setProgress(0);
@@ -305,16 +313,15 @@ function App() {
               <Button
                 data-testid="close-sidebar-btn"
                 variant="ghost"
-                size="sm"
+                size="icon"
                 onClick={() => setShowSidebar(false)}
-                className="text-white/70 hover:text-white"
+                className="text-white/70 hover:text-white rounded-full h-10 w-10"
               >
                 <X className="h-5 w-5" />
               </Button>
             </div>
             
             <ScrollArea className="h-[calc(100vh-80px)]">
-              {/* Saved Playlists */}
               {savedPlaylists.length > 0 && (
                 <div className="mb-6">
                   <h4 className="text-sm text-white/60 mb-3">القوائم المحفوظة</h4>
@@ -348,7 +355,6 @@ function App() {
                 </div>
               )}
               
-              {/* Current Playlist */}
               {playlist && (
                 <div>
                   <h4 className="text-sm text-white/60 mb-3">القائمة الحالية</h4>
@@ -391,23 +397,47 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Search Bar */}
-          <div className="p-6 backdrop-blur-xl bg-black/20 border-b border-white/10">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex gap-3 mb-3">
-                {!showSidebar && (
-                  <Button
-                    data-testid="show-sidebar-btn"
-                    onClick={() => setShowSidebar(true)}
-                    className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
-                  >
-                    <ListMusic className="h-5 w-5" />
-                  </Button>
-                )}
-                
-                <div className="flex-1 flex gap-2">
+          {/* Compact Header with circular buttons */}
+          <div className="p-4 backdrop-blur-xl bg-black/20 border-b border-white/10">
+            <div className="max-w-4xl mx-auto flex justify-center gap-3">
+              {!showSidebar && (
+                <Button
+                  data-testid="show-sidebar-btn"
+                  onClick={() => setShowSidebar(true)}
+                  className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+                >
+                  <ListMusic className="h-5 w-5" />
+                </Button>
+              )}
+              
+              <Button
+                data-testid="search-btn"
+                onClick={() => setShowSearchDialog(true)}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+              >
+                <Search className="h-5 w-5" />
+              </Button>
+              
+              <Button
+                data-testid="playlist-btn"
+                onClick={() => setShowPlaylistDialog(true)}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+              >
+                <Link className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Search Dialog */}
+          <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
+            <DialogContent className="bg-black/90 backdrop-blur-xl border-white/20 text-white max-w-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-white text-xl">البحث عن أغنية</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="flex gap-2">
                   <Input
-                    data-testid="search-input"
+                    data-testid="search-input-dialog"
                     placeholder="ابحث عن أغنية..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -415,79 +445,76 @@ function App() {
                     className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
                   />
                   <Button
-                    data-testid="search-btn"
                     onClick={searchVideos}
                     disabled={loading}
-                    className="h-12 w-12 bg-white/20 hover:bg-white/30 text-white border-0"
+                    className="h-12 bg-white text-black hover:bg-white/90"
                   >
                     <Search className="h-5 w-5" />
                   </Button>
                 </div>
+                
+                {searchResults.length > 0 && (
+                  <ScrollArea className="h-[400px]">
+                    <div className="grid grid-cols-1 gap-2">
+                      {searchResults.map((video) => (
+                        <div
+                          key={video.video_id}
+                          onClick={() => playFromSearch(video)}
+                          className="flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-white/10 transition-all"
+                        >
+                          <img
+                            src={video.thumbnail}
+                            alt={video.title}
+                            className="w-20 h-20 object-cover rounded"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-white font-medium truncate">{video.title}</p>
+                            <p className="text-white/50 text-sm">{video.channel_title}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
               </div>
-              
-              <div className="flex gap-2">
+            </DialogContent>
+          </Dialog>
+
+          {/* Playlist Dialog */}
+          <Dialog open={showPlaylistDialog} onOpenChange={setShowPlaylistDialog}>
+            <DialogContent className="bg-black/90 backdrop-blur-xl border-white/20 text-white">
+              <DialogHeader>
+                <DialogTitle className="text-white text-xl">إضافة قائمة تشغيل</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
                 <Input
-                  data-testid="playlist-url-input"
+                  data-testid="playlist-url-input-dialog"
                   placeholder="رابط playlist من يوتيوب"
                   value={playlistUrl}
                   onChange={(e) => setPlaylistUrl(e.target.value)}
-                  className="flex-1 bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
+                  className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
                 />
-                <Button
-                  data-testid="load-playlist-btn"
-                  onClick={() => loadPlaylist()}
-                  disabled={loading}
-                  className="h-12 bg-white/20 hover:bg-white/30 text-white border-0"
-                >
-                  تحميل
-                </Button>
-                <Button
-                  data-testid="save-playlist-btn"
-                  onClick={savePlaylist}
-                  disabled={loading}
-                  className="h-12 bg-white/20 hover:bg-white/30 text-white border-0"
-                >
-                  حفظ
-                </Button>
-              </div>
-            </div>
-
-            {/* Search Results */}
-            {searchResults.length > 0 && (
-              <div className="mt-4 max-w-4xl mx-auto backdrop-blur-xl bg-black/40 rounded-2xl p-4 max-h-[300px] overflow-y-auto">
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="text-white font-bold">نتائج البحث</h3>
+                <div className="flex gap-2 justify-end">
                   <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSearchResults([])}
-                    className="text-white/70 hover:text-white"
+                    onClick={() => loadPlaylist()}
+                    disabled={loading}
+                    className="h-10 w-10 rounded-full bg-white/20 hover:bg-white/30 text-white p-0"
+                    title="تحميل"
                   >
-                    <X className="h-4 w-4" />
+                    <Download className="h-5 w-5" />
+                  </Button>
+                  <Button
+                    onClick={savePlaylist}
+                    disabled={loading}
+                    className="h-10 w-10 rounded-full bg-white/20 hover:bg-white/30 text-white p-0"
+                    title="حفظ"
+                  >
+                    <Bookmark className="h-5 w-5" />
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {searchResults.map((video) => (
-                    <div
-                      key={video.video_id}
-                      onClick={() => playFromSearch(video)}
-                      className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white/10 transition-all"
-                    >
-                      <img
-                        src={video.thumbnail}
-                        alt={video.title}
-                        className="w-16 h-16 object-cover rounded"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white text-sm font-medium truncate">{video.title}</p>
-                        <p className="text-white/50 text-xs">{video.channel_title}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
-            )}
-          </div>
+            </DialogContent>
+          </Dialog>
 
           {/* Player section */}
           {playlist ? (
@@ -495,7 +522,6 @@ function App() {
               <div className="w-full max-w-5xl">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
                   
-                  {/* Artwork - Left side */}
                   <div className="lg:col-span-5 order-1 lg:order-1 flex justify-center">
                     <div className="relative aspect-square w-full max-w-[400px] lg:max-w-[500px]">
                       <img
@@ -508,7 +534,6 @@ function App() {
                     </div>
                   </div>
 
-                  {/* Controls section - Right side */}
                   <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
                     <div className="text-center lg:text-right space-y-3">
                       <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight" data-testid="song-title">
