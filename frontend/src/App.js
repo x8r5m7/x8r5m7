@@ -26,7 +26,7 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [showSidebar, setShowSidebar] = useState(true);
-  const [showSearchDialog, setShowSearchDialog] = useState(false);
+  const [showSearchBar, setShowSearchBar] = useState(false);
   const [showPlaylistDialog, setShowPlaylistDialog] = useState(false);
   
   const playerRef = useRef(null);
@@ -234,7 +234,7 @@ function App() {
     });
     setCurrentVideoIndex(0);
     setSearchResults([]);
-    setShowSearchDialog(false);
+    setShowSearchBar(false);
     setSearchQuery("");
     stopProgressTracking();
     setProgress(0);
@@ -390,94 +390,98 @@ function App() {
           </div>
         </div>
 
-        {/* Floating toggle button - moves with sidebar */}
+        {/* Floating toggle button - moves with sidebar - TOP RIGHT */}
         <button
           data-testid={showSidebar ? "close-sidebar-btn" : "show-sidebar-btn"}
           onClick={() => setShowSidebar(!showSidebar)}
-          className={'fixed top-1/2 -translate-y-1/2 h-16 w-10 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-all duration-500 ease-in-out z-50 rounded-r-2xl ' + (showSidebar ? 'right-80' : 'right-0')}
+          className={'fixed top-4 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-all duration-500 ease-in-out z-50 ' + (showSidebar ? 'right-[21rem]' : 'right-4')}
         >
           {showSidebar ? (
-            <ChevronLeft className="h-6 w-6" />
-          ) : (
             <ChevronRight className="h-6 w-6" />
+          ) : (
+            <ChevronLeft className="h-6 w-6" />
           )}
         </button>
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Compact Header with circular buttons - floating */}
-          <div className="fixed top-4 left-0 right-0 z-50 pointer-events-none">
-            <div className="max-w-4xl mx-auto flex justify-center gap-3 pointer-events-auto">
+          {/* Floating search bar and playlist button */}
+          <div className="fixed top-4 left-4 z-50 flex items-center gap-3">
+            {/* Search bar with smooth animation */}
+            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showSearchBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
+              <Input
+                data-testid="search-input"
+                placeholder="ابحث عن أغنية..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
+                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+              />
               <Button
-                data-testid="search-btn"
-                onClick={() => setShowSearchDialog(true)}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
+                onClick={searchVideos}
+                disabled={loading}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
               >
                 <Search className="h-5 w-5" />
               </Button>
-              
-              <Button
-                data-testid="playlist-btn"
-                onClick={() => setShowPlaylistDialog(true)}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
-              >
-                <Link className="h-5 w-5" />
-              </Button>
             </div>
+            
+            {/* Toggle search button */}
+            <Button
+              data-testid="search-toggle-btn"
+              onClick={() => setShowSearchBar(!showSearchBar)}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </Button>
+            
+            <Button
+              data-testid="playlist-btn"
+              onClick={() => setShowPlaylistDialog(true)}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              <Link className="h-5 w-5" />
+            </Button>
           </div>
 
-          {/* Search Dialog */}
-          <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
-            <DialogContent className="bg-black/90 backdrop-blur-xl border-white/20 text-white max-w-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-white text-xl">البحث عن أغنية</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="flex gap-2">
-                  <Input
-                    data-testid="search-input-dialog"
-                    placeholder="ابحث عن أغنية..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12"
-                  />
-                  <Button
-                    onClick={searchVideos}
-                    disabled={loading}
-                    className="h-12 bg-white text-black hover:bg-white/90"
-                  >
-                    <Search className="h-5 w-5" />
-                  </Button>
-                </div>
-                
-                {searchResults.length > 0 && (
-                  <ScrollArea className="h-[400px]">
-                    <div className="grid grid-cols-1 gap-2">
-                      {searchResults.map((video) => (
-                        <div
-                          key={video.video_id}
-                          onClick={() => playFromSearch(video)}
-                          className="flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-white/10 transition-all"
-                        >
-                          <img
-                            src={video.thumbnail}
-                            alt={video.title}
-                            className="w-20 h-20 object-cover rounded"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-white font-medium truncate">{video.title}</p>
-                            <p className="text-white/50 text-sm">{video.channel_title}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                )}
+          {/* Search Results */}
+          {searchResults.length > 0 && (
+            <div className="fixed top-20 left-4 w-96 max-h-[500px] backdrop-blur-xl bg-black/80 rounded-2xl p-4 z-50 border border-white/20">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-white font-bold">نتائج البحث</h3>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSearchResults([])}
+                  className="text-white/70 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
-            </DialogContent>
-          </Dialog>
+              <ScrollArea className="h-[450px]">
+                <div className="space-y-2">
+                  {searchResults.map((video) => (
+                    <div
+                      key={video.video_id}
+                      onClick={() => playFromSearch(video)}
+                      className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white/10 transition-all"
+                    >
+                      <img
+                        src={video.thumbnail}
+                        alt={video.title}
+                        className="w-16 h-16 object-cover rounded"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white text-sm font-medium truncate">{video.title}</p>
+                        <p className="text-white/50 text-xs">{video.channel_title}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
 
           {/* Playlist Dialog */}
           <Dialog open={showPlaylistDialog} onOpenChange={setShowPlaylistDialog}>
