@@ -302,6 +302,9 @@ function App() {
 
   const currentVideo = playlist?.videos[currentVideoIndex];
   const currentThumbnail = currentVideo?.thumbnail || 'https://images.unsplash.com/photo-1676068368612-1c8b3e2afed0?crop=entropy&cs=srgb&fm=jpg&q=85';
+  
+  // Check if song title is long (more than 50 characters)
+  const isTitleLong = currentVideo?.title && currentVideo.title.length > 50;
 
   return (
     <div className="App" dir="rtl">
@@ -556,9 +559,17 @@ function App() {
 
                   <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
                     <div className="text-center lg:text-right space-y-3">
-                      <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight" data-testid="song-title">
-                        {currentVideo?.title || 'اسم الأغنية'}
-                      </h2>
+                      <div className="marquee-container">
+                        <h2 
+                          className={'text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight ' + (isTitleLong ? 'marquee-text' : '')}
+                          data-testid="song-title"
+                        >
+                          {currentVideo?.title || 'اسم الأغنية'}
+                          {isTitleLong && (
+                            <span className="mx-8">{currentVideo?.title}</span>
+                          )}
+                        </h2>
+                      </div>
                       <p className="text-lg md:text-xl text-white/60 font-medium" data-testid="artist-name">
                         {currentVideo?.channel_title || 'اسم الفنان'}
                       </p>

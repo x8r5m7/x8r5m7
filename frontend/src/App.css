@@ -3,6 +3,32 @@
   background: #0a0a0a;
 }
 
+/* Marquee animation for long text */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-text {
+  display: inline-block;
+  animation: marquee 15s linear infinite;
+  white-space: nowrap;
+}
+
+.marquee-container {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.marquee-container:hover .marquee-text {
+  animation-play-state: paused;
+}
+
 /* Custom slider styles - hide thumb */
 [role="slider"] {
   opacity: 0 !important;
