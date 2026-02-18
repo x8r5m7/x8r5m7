@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Play, Pause, SkipForward, SkipBack, Search, X, ListMusic, Trash2, Download, Bookmark, Link } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Search, X, ChevronRight, ChevronLeft, Trash2, Download, Bookmark, Link } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -73,7 +73,7 @@ function App() {
         width: '640',
         videoId: videoId,
         playerVars: {
-          autoplay: 1,
+          autoplay: 0,
           controls: 0,
           modestbranding: 1,
           rel: 0,
@@ -83,13 +83,7 @@ function App() {
           onReady: (event) => {
             setDuration(event.target.getDuration());
             isInitializing.current = false;
-            try {
-              event.target.playVideo();
-              setIsPlaying(true);
-            } catch (e) {
-              console.log('Autoplay prevented:', e);
-              setIsPlaying(false);
-            }
+            setIsPlaying(false);
           },
           onStateChange: (event) => {
             if (event.data === window.YT.PlayerState.PLAYING) {
@@ -99,6 +93,8 @@ function App() {
               setIsPlaying(false);
               stopProgressTracking();
             } else if (event.data === window.YT.PlayerState.ENDED) {
+              setIsPlaying(false);
+              stopProgressTracking();
               handleNext();
             }
           },
@@ -315,20 +311,11 @@ function App() {
 
       <div className="relative z-20 min-h-screen flex">
         
-        {/* Sidebar */}
-        {showSidebar && (
-          <div className="w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6 transition-all z-40">
+        {/* Sidebar with slide animation */}
+        <div className={'fixed top-0 right-0 h-full w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 transition-transform duration-500 ease-in-out z-40 ' + (showSidebar ? 'translate-x-0' : 'translate-x-full')}>
+          <div className="h-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-white">قوائم التشغيل</h3>
-              <Button
-                data-testid="close-sidebar-btn"
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSidebar(false)}
-                className="text-white/70 hover:text-white hover:bg-white/10 rounded-full h-10 w-10"
-              >
-                <X className="h-5 w-5" />
-              </Button>
             </div>
             
             <ScrollArea className="h-[calc(100vh-80px)]">
@@ -401,7 +388,20 @@ function App() {
               )}
             </ScrollArea>
           </div>
-        )}
+        </div>
+
+        {/* Floating toggle button - moves with sidebar */}
+        <button
+          data-testid={showSidebar ? "close-sidebar-btn" : "show-sidebar-btn"}
+          onClick={() => setShowSidebar(!showSidebar)}
+          className={'fixed top-1/2 -translate-y-1/2 h-16 w-10 bg-white/20 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-all duration-500 ease-in-out z-50 rounded-r-2xl ' + (showSidebar ? 'right-80' : 'right-0')}
+        >
+          {showSidebar ? (
+            <ChevronLeft className="h-6 w-6" />
+          ) : (
+            <ChevronRight className="h-6 w-6" />
+          )}
+        </button>
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
@@ -409,16 +409,6 @@ function App() {
           {/* Compact Header with circular buttons - floating */}
           <div className="fixed top-4 left-0 right-0 z-50 pointer-events-none">
             <div className="max-w-4xl mx-auto flex justify-center gap-3 pointer-events-auto">
-              {!showSidebar && (
-                <Button
-                  data-testid="show-sidebar-btn"
-                  onClick={() => setShowSidebar(true)}
-                  className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
-                >
-                  <ListMusic className="h-5 w-5" />
-                </Button>
-              )}
-              
               <Button
                 data-testid="search-btn"
                 onClick={() => setShowSearchDialog(true)}
