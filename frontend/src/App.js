@@ -71,7 +71,7 @@ function App() {
       playerRef.current = new window.YT.Player('youtube-player', {
         videoId: videoId,
         playerVars: {
-          autoplay: 0,
+          autoplay: 1,
           controls: 0,
           modestbranding: 1,
           rel: 0
@@ -80,6 +80,7 @@ function App() {
           onReady: (event) => {
             setDuration(event.target.getDuration());
             isInitializing.current = false;
+            event.target.playVideo();
           },
           onStateChange: (event) => {
             if (event.data === window.YT.PlayerState.PLAYING) {
@@ -140,7 +141,6 @@ function App() {
       
       setPlaylist(response.data);
       setCurrentVideoIndex(0);
-      setIsPlaying(false);
       stopProgressTracking();
       toast.success('تم تحميل ' + response.data.videos.length + ' أغنية');
       setShowPlaylistDialog(false);
@@ -227,7 +227,6 @@ function App() {
     setSearchResults([]);
     setShowSearchDialog(false);
     setSearchQuery("");
-    setIsPlaying(false);
     stopProgressTracking();
     setProgress(0);
     setCurrentTime(0);
@@ -253,7 +252,6 @@ function App() {
     setCurrentVideoIndex(nextIndex);
     setProgress(0);
     setCurrentTime(0);
-    setIsPlaying(false);
     stopProgressTracking();
   };
 
@@ -263,7 +261,6 @@ function App() {
     setCurrentVideoIndex(prevIndex);
     setProgress(0);
     setCurrentTime(0);
-    setIsPlaying(false);
     stopProgressTracking();
   };
 
@@ -367,7 +364,6 @@ function App() {
                           setCurrentVideoIndex(index);
                           setProgress(0);
                           setCurrentTime(0);
-                          setIsPlaying(false);
                           stopProgressTracking();
                         }}
                         className={'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all ' + (
@@ -397,8 +393,8 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Compact Header with circular buttons */}
-          <div className="p-4 backdrop-blur-xl bg-black/20 border-b border-white/10">
+          {/* Compact Header with circular buttons - no background */}
+          <div className="absolute top-0 left-0 right-0 p-4 z-30">
             <div className="max-w-4xl mx-auto flex justify-center gap-3">
               {!showSidebar && (
                 <Button
