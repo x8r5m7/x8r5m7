@@ -442,17 +442,41 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Floating playlist and search buttons - side by side */}
-          <div className="fixed top-4 left-4 z-50 flex items-center gap-3">
-            {/* Playlist bar with smooth animation */}
-            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showPlaylistBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
+          {/* Floating buttons - stacked vertically in top-left corner */}
+          <div className="fixed top-4 left-4 z-50 flex flex-col gap-3">
+            <Button
+              data-testid="playlist-toggle-btn"
+              onClick={() => {
+                setShowPlaylistBar(!showPlaylistBar);
+                if (showSearchBar) setShowSearchBar(false);
+              }}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
+            </Button>
+            
+            <Button
+              data-testid="search-toggle-btn"
+              onClick={() => {
+                setShowSearchBar(!showSearchBar);
+                if (showPlaylistBar) setShowPlaylistBar(false);
+              }}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </Button>
+          </div>
+          
+          {/* Playlist bar - below buttons */}
+          {showPlaylistBar && (
+            <div className="fixed top-32 left-4 z-50 flex items-center gap-2 transition-all duration-300 ease-in-out">
               <Input
                 data-testid="playlist-input"
                 placeholder="رابط playlist من يوتيوب"
                 value={playlistUrl}
                 onChange={(e) => setPlaylistUrl(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && loadPlaylist()}
-                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+                className="w-80 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
               />
               <Button
                 onClick={() => loadPlaylist()}
@@ -471,40 +495,18 @@ function App() {
                 <Bookmark className="h-5 w-5" />
               </Button>
             </div>
-            
-            {/* Toggle playlist button */}
-            <Button
-              data-testid="playlist-toggle-btn"
-              onClick={() => {
-                setShowPlaylistBar(!showPlaylistBar);
-                if (showSearchBar) setShowSearchBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
-            </Button>
-            
-            {/* Toggle search button - right next to playlist */}
-            <Button
-              data-testid="search-toggle-btn"
-              onClick={() => {
-                setShowSearchBar(!showSearchBar);
-                if (showPlaylistBar) setShowPlaylistBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-            </Button>
-            
-            {/* Search bar with smooth animation */}
-            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showSearchBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
+          )}
+          
+          {/* Search bar - below buttons */}
+          {showSearchBar && (
+            <div className="fixed top-32 left-4 z-50 flex items-center gap-2 transition-all duration-300 ease-in-out">
               <Input
                 data-testid="search-input"
                 placeholder="ابحث عن أغنية..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
-                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+                className="w-80 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
               />
               <Button
                 onClick={searchVideos}
@@ -514,11 +516,11 @@ function App() {
                 <Search className="h-5 w-5" />
               </Button>
             </div>
-          </div>
+          )}
 
           {/* Search Results */}
           {searchResults.length > 0 && (
-            <div className="fixed top-20 left-4 w-96 max-h-[500px] backdrop-blur-xl bg-black/80 rounded-2xl p-4 z-50 border border-white/20">
+            <div className="fixed top-[13rem] left-4 w-96 max-h-[500px] backdrop-blur-xl bg-black/80 rounded-2xl p-4 z-50 border border-white/20">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-white font-bold">نتائج البحث</h3>
                 <Button
@@ -583,16 +585,13 @@ function App() {
 
                   <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
                     <div className="text-center lg:text-right space-y-3">
-                      <div className="marquee-container">
-                        <h2 
-                          className={'text-2xl md:text-3xl lg:text-4xl font-bold text-white leading-tight ' + (isTitleLong ? 'marquee-text' : '')}
-                          style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}
-                          data-testid="song-title"
-                        >
-                          {currentVideo?.title || 'اسم الأغنية'}
-                          {isTitleLong && ' • ' + currentVideo?.title}
-                        </h2>
-                      </div>
+                      <h2 
+                        className="text-2xl md:text-3xl lg:text-4xl font-bold text-white leading-tight"
+                        style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}
+                        data-testid="song-title"
+                      >
+                        {currentVideo?.title || 'اسم الأغنية'}
+                      </h2>
                       <p className="text-base md:text-lg text-white/60 font-medium" data-testid="artist-name" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}>
                         {currentVideo?.channel_title || 'اسم الفنان'}
                       </p>
