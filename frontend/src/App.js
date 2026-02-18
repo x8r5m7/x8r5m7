@@ -442,34 +442,54 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Floating buttons - stacked vertically in top-left corner */}
-          <div className="fixed top-4 left-4 z-50 flex flex-col gap-3">
-            <Button
-              data-testid="playlist-toggle-btn"
-              onClick={() => {
-                setShowPlaylistBar(!showPlaylistBar);
-                if (showSearchBar) setShowSearchBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
-            </Button>
-            
-            <Button
-              data-testid="search-toggle-btn"
-              onClick={() => {
-                setShowSearchBar(!showSearchBar);
-                if (showPlaylistBar) setShowPlaylistBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-            </Button>
-          </div>
+          {/* Search button - top left */}
+          <Button
+            data-testid="search-toggle-btn"
+            onClick={() => {
+              setShowSearchBar(!showSearchBar);
+              if (showPlaylistBar) setShowPlaylistBar(false);
+            }}
+            className="fixed top-4 left-4 z-50 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0 transition-all duration-300"
+          >
+            {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+          </Button>
           
-          {/* Playlist bar - below buttons */}
+          {/* Playlist button - top center */}
+          <Button
+            data-testid="playlist-toggle-btn"
+            onClick={() => {
+              setShowPlaylistBar(!showPlaylistBar);
+              if (showSearchBar) setShowSearchBar(false);
+            }}
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0 transition-all duration-300"
+          >
+            {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
+          </Button>
+          
+          {/* Search bar - below search button */}
+          {showSearchBar && (
+            <div className="fixed top-20 left-4 z-50 flex items-center gap-2 animate-in slide-in-from-top-2 duration-300">
+              <Input
+                data-testid="search-input"
+                placeholder="ابحث عن أغنية..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
+                className="w-80 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+              />
+              <Button
+                onClick={searchVideos}
+                disabled={loading}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+              >
+                <Search className="h-5 w-5" />
+              </Button>
+            </div>
+          )}
+          
+          {/* Playlist bar - below playlist button */}
           {showPlaylistBar && (
-            <div className="fixed top-32 left-4 z-50 flex items-center gap-2 transition-all duration-300 ease-in-out">
+            <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 animate-in slide-in-from-top-2 duration-300">
               <Input
                 data-testid="playlist-input"
                 placeholder="رابط playlist من يوتيوب"
@@ -496,31 +516,10 @@ function App() {
               </Button>
             </div>
           )}
-          
-          {/* Search bar - below buttons */}
-          {showSearchBar && (
-            <div className="fixed top-32 left-4 z-50 flex items-center gap-2 transition-all duration-300 ease-in-out">
-              <Input
-                data-testid="search-input"
-                placeholder="ابحث عن أغنية..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
-                className="w-80 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
-              />
-              <Button
-                onClick={searchVideos}
-                disabled={loading}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-              >
-                <Search className="h-5 w-5" />
-              </Button>
-            </div>
-          )}
 
           {/* Search Results */}
           {searchResults.length > 0 && (
-            <div className="fixed top-[13rem] left-4 w-96 max-h-[500px] backdrop-blur-xl bg-black/80 rounded-2xl p-4 z-50 border border-white/20">
+            <div className="fixed top-36 left-4 w-96 max-h-[500px] backdrop-blur-xl bg-black/80 rounded-2xl p-4 z-50 border border-white/20 animate-in slide-in-from-top-4 duration-300">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-white font-bold">نتائج البحث</h3>
                 <Button
