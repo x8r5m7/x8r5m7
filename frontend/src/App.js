@@ -69,18 +69,27 @@ function App() {
     
     setTimeout(() => {
       playerRef.current = new window.YT.Player('youtube-player', {
+        height: '360',
+        width: '640',
         videoId: videoId,
         playerVars: {
           autoplay: 1,
           controls: 0,
           modestbranding: 1,
-          rel: 0
+          rel: 0,
+          enablejsapi: 1
         },
         events: {
           onReady: (event) => {
             setDuration(event.target.getDuration());
             isInitializing.current = false;
-            event.target.playVideo();
+            try {
+              event.target.playVideo();
+              setIsPlaying(true);
+            } catch (e) {
+              console.log('Autoplay prevented:', e);
+              setIsPlaying(false);
+            }
           },
           onStateChange: (event) => {
             if (event.data === window.YT.PlayerState.PLAYING) {
@@ -92,6 +101,10 @@ function App() {
             } else if (event.data === window.YT.PlayerState.ENDED) {
               handleNext();
             }
+          },
+          onError: (event) => {
+            console.error('YouTube player error:', event.data);
+            toast.error('خطأ في تشغيل الفيديو');
           }
         }
       });
@@ -304,7 +317,7 @@ function App() {
         
         {/* Sidebar */}
         {showSidebar && (
-          <div className="w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6 transition-all">
+          <div className="w-80 backdrop-blur-xl bg-black/30 border-l border-white/10 p-6 transition-all z-40">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-white">قوائم التشغيل</h3>
               <Button
@@ -312,7 +325,7 @@ function App() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowSidebar(false)}
-                className="text-white/70 hover:text-white rounded-full h-10 w-10"
+                className="text-white/70 hover:text-white hover:bg-white/10 rounded-full h-10 w-10"
               >
                 <X className="h-5 w-5" />
               </Button>
@@ -393,14 +406,14 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Compact Header with circular buttons - no background */}
-          <div className="absolute top-0 left-0 right-0 p-4 z-30">
-            <div className="max-w-4xl mx-auto flex justify-center gap-3">
+          {/* Compact Header with circular buttons - floating */}
+          <div className="fixed top-4 left-0 right-0 z-50 pointer-events-none">
+            <div className="max-w-4xl mx-auto flex justify-center gap-3 pointer-events-auto">
               {!showSidebar && (
                 <Button
                   data-testid="show-sidebar-btn"
                   onClick={() => setShowSidebar(true)}
-                  className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+                  className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
                 >
                   <ListMusic className="h-5 w-5" />
                 </Button>
@@ -409,7 +422,7 @@ function App() {
               <Button
                 data-testid="search-btn"
                 onClick={() => setShowSearchDialog(true)}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
               >
                 <Search className="h-5 w-5" />
               </Button>
@@ -417,7 +430,7 @@ function App() {
               <Button
                 data-testid="playlist-btn"
                 onClick={() => setShowPlaylistDialog(true)}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0"
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 text-white border-0 p-0 backdrop-blur-md"
               >
                 <Link className="h-5 w-5" />
               </Button>
@@ -526,7 +539,7 @@ function App() {
                         alt="Album Art"
                         className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)]"
                       />
-                      <div id="youtube-player" className="hidden" />
+                      <div id="youtube-player" style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, opacity: 0, pointerEvents: 'none' }} />
                     </div>
                   </div>
 
