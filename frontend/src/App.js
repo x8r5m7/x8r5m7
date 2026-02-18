@@ -454,21 +454,9 @@ function App() {
             {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
           </Button>
           
-          {/* Playlist button - top center */}
-          <Button
-            data-testid="playlist-toggle-btn"
-            onClick={() => {
-              setShowPlaylistBar(!showPlaylistBar);
-              if (showSearchBar) setShowSearchBar(false);
-            }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0 transition-all duration-300"
-          >
-            {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
-          </Button>
-          
-          {/* Search bar - below search button */}
+          {/* Search bar - beside search button */}
           {showSearchBar && (
-            <div className="fixed top-20 left-4 z-50 flex items-center gap-2 animate-in slide-in-from-top-2 duration-300">
+            <div className="fixed top-4 left-20 z-50 flex items-center gap-2 animate-in slide-in-from-left-4 duration-300">
               <Input
                 data-testid="search-input"
                 placeholder="ابحث عن أغنية..."
@@ -487,9 +475,21 @@ function App() {
             </div>
           )}
           
-          {/* Playlist bar - below playlist button */}
+          {/* Playlist button - top center */}
+          <Button
+            data-testid="playlist-toggle-btn"
+            onClick={() => {
+              setShowPlaylistBar(!showPlaylistBar);
+              if (showSearchBar) setShowSearchBar(false);
+            }}
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0 transition-all duration-300"
+          >
+            {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
+          </Button>
+          
+          {/* Playlist bar - beside playlist button */}
           {showPlaylistBar && (
-            <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 animate-in slide-in-from-top-2 duration-300">
+            <div className="fixed top-4 left-1/2 translate-x-4 z-50 flex items-center gap-2 animate-in slide-in-from-left-4 duration-300">
               <Input
                 data-testid="playlist-input"
                 placeholder="رابط playlist من يوتيوب"
