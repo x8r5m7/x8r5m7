@@ -77,22 +77,25 @@ function App() {
           controls: 0,
           modestbranding: 1,
           rel: 0,
-          enablejsapi: 1
+          enablejsapi: 1,
+          playsinline: 1
         },
         events: {
           onReady: (event) => {
+            console.log('Player ready');
             setDuration(event.target.getDuration());
             isInitializing.current = false;
             setIsPlaying(false);
           },
           onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.PLAYING) {
+            console.log('State changed:', event.data);
+            if (event.data === 1) {
               setIsPlaying(true);
               startProgressTracking();
-            } else if (event.data === window.YT.PlayerState.PAUSED) {
+            } else if (event.data === 2) {
               setIsPlaying(false);
               stopProgressTracking();
-            } else if (event.data === window.YT.PlayerState.ENDED) {
+            } else if (event.data === 0) {
               setIsPlaying(false);
               stopProgressTracking();
               handleNext();
@@ -101,6 +104,7 @@ function App() {
           onError: (event) => {
             console.error('YouTube player error:', event.data);
             toast.error('خطأ في تشغيل الفيديو');
+            isInitializing.current = false;
           }
         }
       });
@@ -244,6 +248,7 @@ function App() {
   const togglePlay = () => {
     if (!playerRef.current || isInitializing.current) {
       console.log('Player not ready');
+      toast.error('انتظر قليلاً حتى يتم تحميل الأغنية');
       return;
     }
     
@@ -251,16 +256,34 @@ function App() {
       const playerState = playerRef.current.getPlayerState();
       console.log('Current player state:', playerState);
       
-      if (playerState === 1) {
+      if (playerState === 1 || isPlaying) {
+        console.log('Pausing...');
         playerRef.current.pauseVideo();
         setIsPlaying(false);
       } else {
-        playerRef.current.playVideo();
-        setIsPlaying(true);
+        console.log('Playing...');
+        playerRef.current.playVideo().then(() => {
+          console.log('Play started successfully');
+          setIsPlaying(true);
+        }).catch((err) => {
+          console.error('Play error:', err);
+          playerRef.current.playVideo();
+          setTimeout(() => setIsPlaying(true), 500);
+        });
       }
     } catch (e) {
       console.error('Error toggling play:', e);
-      toast.error('خطأ في التشغيل');
+      try {
+        if (isPlaying) {
+          playerRef.current.pauseVideo();
+          setIsPlaying(false);
+        } else {
+          playerRef.current.playVideo();
+          setTimeout(() => setIsPlaying(true), 500);
+        }
+      } catch (err) {
+        toast.error('خطأ في التشغيل - جرب مرة أخرى');
+      }
     }
   };
 
@@ -303,8 +326,9 @@ function App() {
   const currentVideo = playlist?.videos[currentVideoIndex];
   const currentThumbnail = currentVideo?.thumbnail || 'https://images.unsplash.com/photo-1676068368612-1c8b3e2afed0?crop=entropy&cs=srgb&fm=jpg&q=85';
   
-  // Check if song title is long (more than 50 characters)
-  const isTitleLong = currentVideo?.title && currentVideo.title.length > 50;
+  // Check if song title has more than 3 words
+  const wordCount = currentVideo?.title ? currentVideo.title.split(' ').length : 0;
+  const isTitleLong = wordCount > 3;
 
   return (
     <div className="App" dir="rtl">
@@ -418,7 +442,7 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Floating playlist and search buttons */}
+          {/* Floating playlist and search buttons - side by side */}
           <div className="fixed top-4 left-4 z-50 flex items-center gap-3">
             {/* Playlist bar with smooth animation */}
             <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showPlaylistBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
@@ -460,6 +484,18 @@ function App() {
               {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
             </Button>
             
+            {/* Toggle search button - right next to playlist */}
+            <Button
+              data-testid="search-toggle-btn"
+              onClick={() => {
+                setShowSearchBar(!showSearchBar);
+                if (showPlaylistBar) setShowPlaylistBar(false);
+              }}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </Button>
+            
             {/* Search bar with smooth animation */}
             <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showSearchBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
               <Input
@@ -478,18 +514,6 @@ function App() {
                 <Search className="h-5 w-5" />
               </Button>
             </div>
-            
-            {/* Toggle search button */}
-            <Button
-              data-testid="search-toggle-btn"
-              onClick={() => {
-                setShowSearchBar(!showSearchBar);
-                if (showPlaylistBar) setShowPlaylistBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-            </Button>
           </div>
 
           {/* Search Results */}
@@ -565,9 +589,7 @@ function App() {
                           data-testid="song-title"
                         >
                           {currentVideo?.title || 'اسم الأغنية'}
-                          {isTitleLong && (
-                            <span className="mx-8">{currentVideo?.title}</span>
-                          )}
+                          {isTitleLong && ' • ' + currentVideo?.title}
                         </h2>
                       </div>
                       <p className="text-lg md:text-xl text-white/60 font-medium" data-testid="artist-name">
