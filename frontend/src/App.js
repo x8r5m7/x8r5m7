@@ -585,14 +585,15 @@ function App() {
                     <div className="text-center lg:text-right space-y-3">
                       <div className="marquee-container">
                         <h2 
-                          className={'text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight ' + (isTitleLong ? 'marquee-text' : '')}
+                          className={'text-2xl md:text-3xl lg:text-4xl font-bold text-white leading-tight ' + (isTitleLong ? 'marquee-text' : '')}
+                          style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}
                           data-testid="song-title"
                         >
                           {currentVideo?.title || 'اسم الأغنية'}
                           {isTitleLong && ' • ' + currentVideo?.title}
                         </h2>
                       </div>
-                      <p className="text-lg md:text-xl text-white/60 font-medium" data-testid="artist-name">
+                      <p className="text-base md:text-lg text-white/60 font-medium" data-testid="artist-name" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}>
                         {currentVideo?.channel_title || 'اسم الفنان'}
                       </p>
                     </div>
