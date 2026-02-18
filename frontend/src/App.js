@@ -242,16 +242,25 @@ function App() {
   };
 
   const togglePlay = () => {
-    if (!playerRef.current || isInitializing.current) return;
+    if (!playerRef.current || isInitializing.current) {
+      console.log('Player not ready');
+      return;
+    }
     
     try {
-      if (isPlaying) {
+      const playerState = playerRef.current.getPlayerState();
+      console.log('Current player state:', playerState);
+      
+      if (playerState === 1) {
         playerRef.current.pauseVideo();
+        setIsPlaying(false);
       } else {
         playerRef.current.playVideo();
+        setIsPlaying(true);
       }
     } catch (e) {
       console.error('Error toggling play:', e);
+      toast.error('خطأ في التشغيل');
     }
   };
 
@@ -406,39 +415,8 @@ function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           
-          {/* Floating search bar and playlist button */}
+          {/* Floating playlist and search buttons */}
           <div className="fixed top-4 left-4 z-50 flex items-center gap-3">
-            {/* Search bar with smooth animation */}
-            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showSearchBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
-              <Input
-                data-testid="search-input"
-                placeholder="ابحث عن أغنية..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
-                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
-              />
-              <Button
-                onClick={searchVideos}
-                disabled={loading}
-                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-              >
-                <Search className="h-5 w-5" />
-              </Button>
-            </div>
-            
-            {/* Toggle search button */}
-            <Button
-              data-testid="search-toggle-btn"
-              onClick={() => {
-                setShowSearchBar(!showSearchBar);
-                if (showPlaylistBar) setShowPlaylistBar(false);
-              }}
-              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
-            >
-              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-            </Button>
-            
             {/* Playlist bar with smooth animation */}
             <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showPlaylistBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
               <Input
@@ -477,6 +455,37 @@ function App() {
               className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
             >
               {showPlaylistBar ? <X className="h-5 w-5" /> : <Link className="h-5 w-5" />}
+            </Button>
+            
+            {/* Search bar with smooth animation */}
+            <div className={'flex items-center gap-2 transition-all duration-300 ease-in-out ' + (showSearchBar ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none')}>
+              <Input
+                data-testid="search-input"
+                placeholder="ابحث عن أغنية..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && searchVideos()}
+                className="w-64 bg-white/20 backdrop-blur-md border-white/20 text-white placeholder:text-white/60 h-12 rounded-full"
+              />
+              <Button
+                onClick={searchVideos}
+                disabled={loading}
+                className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+              >
+                <Search className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            {/* Toggle search button */}
+            <Button
+              data-testid="search-toggle-btn"
+              onClick={() => {
+                setShowSearchBar(!showSearchBar);
+                if (showPlaylistBar) setShowPlaylistBar(false);
+              }}
+              className="h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0"
+            >
+              {showSearchBar ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </Button>
           </div>
 
@@ -557,13 +566,13 @@ function App() {
 
                     <div className="flex items-center justify-center gap-6">
                       <Button
-                        data-testid="previous-btn"
-                        onClick={handlePrevious}
+                        data-testid="next-btn"
+                        onClick={handleNext}
                         variant="ghost"
                         size="icon"
                         className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
-                        <SkipBack className="h-6 w-6" />
+                        <SkipForward className="h-6 w-6" />
                       </Button>
                       
                       <Button
@@ -580,13 +589,13 @@ function App() {
                       </Button>
                       
                       <Button
-                        data-testid="next-btn"
-                        onClick={handleNext}
+                        data-testid="previous-btn"
+                        onClick={handlePrevious}
                         variant="ghost"
                         size="icon"
                         className="text-white/70 hover:text-white hover:bg-transparent transition-all h-12 w-12"
                       >
-                        <SkipForward className="h-6 w-6" />
+                        <SkipBack className="h-6 w-6" />
                       </Button>
                     </div>
 
