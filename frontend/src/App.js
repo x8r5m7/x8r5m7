@@ -359,16 +359,22 @@ function App() {
     <div className="App" dir="rtl">
       <Toaster position="top-center" richColors />
       
-      <div 
-        className="fixed inset-0 w-full h-full object-cover blur-sm scale-105 opacity-70 z-0 transition-all duration-1000"
-        style={{
-          backgroundImage: 'url(' + currentThumbnail + ')',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
-      />
-      
-      <div className="fixed inset-0 bg-black/50 z-10" />
+      {/* Background - changes based on mode */}
+      {viewMode === 'player' ? (
+        <>
+          <div 
+            className="fixed inset-0 w-full h-full object-cover blur-sm scale-105 opacity-70 z-0 transition-all duration-1000"
+            style={{
+              backgroundImage: 'url(' + currentThumbnail + ')',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }}
+          />
+          <div className="fixed inset-0 bg-black/50 z-10" />
+        </>
+      ) : (
+        <div className="fixed inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 z-0" />
+      )}
 
       <div className="relative z-20 min-h-screen flex">
         
@@ -638,8 +644,6 @@ function App() {
                         className="w-full h-full object-cover rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.7)]"
                       />
                       <div id="youtube-player" style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, opacity: 0, pointerEvents: 'none' }} />
-                    </div>
-                  </div>
 
                   <div className="lg:col-span-7 space-y-8 order-2 lg:order-2">
                     <div className="text-center lg:text-right space-y-3">
@@ -709,30 +713,24 @@ function App() {
               </div>
             </div>
             ) : (
-              /* Clock View */
-              <div className="flex-1 flex items-center justify-center p-6">
-                <div className="flex items-center gap-16">
-                  {/* Date - Left side */}
-                  <div className="text-center text-white/80 space-y-2">
-                    <p className="text-2xl font-medium">{dayName}</p>
-                    <p className="text-xl">{dateStr.split(' ')[0]}</p>
-                    <p className="text-xl">{dateStr.split(' ').slice(1).join(' ')}</p>
+              /* Clock View - Full Screen */
+              <div className="flex-1 flex items-center justify-center">
+                <div className="flex items-center gap-24">
+                  {/* Time - Left side (large) */}
+                  <div className="text-left">
+                    <h1 className="text-[12rem] font-bold text-white tracking-tight leading-none">
+                      {saudiTime.split(' ')[1]} {saudiTime.split(' ')[0]}
+                    </h1>
                   </div>
                   
                   {/* Divider */}
-                  <div className="h-48 w-0.5 bg-white/20"></div>
+                  <div className="h-64 w-[2px] bg-white/30"></div>
                   
-                  {/* Time - Center */}
-                  <div className="text-center">
-                    <h1 className="text-9xl font-bold text-white tracking-wider">
-                      {saudiTime}
-                    </h1>
+                  {/* Date - Right side */}
+                  <div className="text-right text-white space-y-4">
+                    <p className="text-4xl font-medium">{dayName}</p>
+                    <p className="text-2xl text-white/70">{dateStr}</p>
                   </div>
-                </div>
-                
-                {/* Hidden player - keeps music playing */}
-                <div className="hidden">
-                  <div id="youtube-player" style={{ width: '100%', height: '100%', position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
                 </div>
               </div>
             )
