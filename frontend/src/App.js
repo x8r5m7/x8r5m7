@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Play, Pause, SkipForward, SkipBack, Search, X, ChevronRight, ChevronLeft, Trash2, Download, Bookmark, Link } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Search, X, ChevronRight, ChevronLeft, Trash2, Download, Bookmark, Link, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -28,6 +28,9 @@ function App() {
   const [showSidebar, setShowSidebar] = useState(true);
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [showPlaylistBar, setShowPlaylistBar] = useState(false);
+  const [viewMode, setViewMode] = useState('player');
+  const [showModeMenu, setShowModeMenu] = useState(false);
+  const [currentTime24, setCurrentTime24] = useState(new Date());
   
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
@@ -44,6 +47,13 @@ function App() {
     };
     
     loadSavedPlaylists();
+    
+    // Update clock every second
+    const clockInterval = setInterval(() => {
+      setCurrentTime24(new Date());
+    }, 1000);
+    
+    return () => clearInterval(clockInterval);
   }, []);
 
   useEffect(() => {
@@ -326,9 +336,24 @@ function App() {
   const currentVideo = playlist?.videos[currentVideoIndex];
   const currentThumbnail = currentVideo?.thumbnail || 'https://images.unsplash.com/photo-1676068368612-1c8b3e2afed0?crop=entropy&cs=srgb&fm=jpg&q=85';
   
-  // Check if song title has more than 3 words
-  const wordCount = currentVideo?.title ? currentVideo.title.split(' ').length : 0;
-  const isTitleLong = wordCount > 3;
+  // Clock formatting for Saudi Arabia
+  const saudiTime = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Riyadh',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  }).format(currentTime24);
+  
+  const saudiDate = new Intl.DateTimeFormat('ar-SA', {
+    timeZone: 'Asia/Riyadh',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(currentTime24);
+  
+  const [dayName, ...dateParts] = saudiDate.split('، ');
+  const dateStr = dateParts.join('، ');
 
   return (
     <div className="App" dir="rtl">
@@ -441,6 +466,39 @@ function App() {
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
+          
+          {/* Menu button - between search and playlist */}
+          <Button
+            data-testid="menu-btn"
+            onClick={() => setShowModeMenu(!showModeMenu)}
+            className="fixed top-4 left-1/4 z-50 h-12 w-12 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border-0 p-0 transition-all duration-300"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          
+          {/* Mode menu dropdown */}
+          {showModeMenu && (
+            <div className="fixed top-20 left-1/4 -translate-x-1/2 z-50 backdrop-blur-xl bg-black/80 rounded-2xl p-2 border border-white/20 animate-in slide-in-from-top-2 duration-300">
+              <button
+                onClick={() => {
+                  setViewMode('player');
+                  setShowModeMenu(false);
+                }}
+                className={'w-full px-6 py-3 rounded-xl text-white font-medium transition-all ' + (viewMode === 'player' ? 'bg-white/20' : 'hover:bg-white/10')}
+              >
+                المشغل
+              </button>
+              <button
+                onClick={() => {
+                  setViewMode('clock');
+                  setShowModeMenu(false);
+                }}
+                className={'w-full px-6 py-3 rounded-xl text-white font-medium transition-all ' + (viewMode === 'clock' ? 'bg-white/20' : 'hover:bg-white/10')}
+              >
+                الساعة
+              </button>
+            </div>
+          )}
           
           {/* Search button - top left */}
           <Button
@@ -564,9 +622,10 @@ function App() {
             </DialogContent>
           </Dialog>
 
-          {/* Player section */}
+          {/* Player or Clock section */}
           {playlist ? (
-            <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+            viewMode === 'player' ? (
+              <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
               <div className="w-full max-w-5xl">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
                   
@@ -649,6 +708,34 @@ function App() {
                 </div>
               </div>
             </div>
+            ) : (
+              /* Clock View */
+              <div className="flex-1 flex items-center justify-center p-6">
+                <div className="flex items-center gap-16">
+                  {/* Date - Left side */}
+                  <div className="text-center text-white/80 space-y-2">
+                    <p className="text-2xl font-medium">{dayName}</p>
+                    <p className="text-xl">{dateStr.split(' ')[0]}</p>
+                    <p className="text-xl">{dateStr.split(' ').slice(1).join(' ')}</p>
+                  </div>
+                  
+                  {/* Divider */}
+                  <div className="h-48 w-0.5 bg-white/20"></div>
+                  
+                  {/* Time - Center */}
+                  <div className="text-center">
+                    <h1 className="text-9xl font-bold text-white tracking-wider">
+                      {saudiTime}
+                    </h1>
+                  </div>
+                </div>
+                
+                {/* Hidden player - keeps music playing */}
+                <div className="hidden">
+                  <div id="youtube-player" style={{ width: '100%', height: '100%', position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
+                </div>
+              </div>
+            )
           ) : (
             <div className="flex-1 flex items-center justify-center p-6">
               <div className="text-center text-white/60">
